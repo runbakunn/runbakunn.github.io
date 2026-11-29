@@ -16,8 +16,10 @@ const libraryEmpty = document.querySelector("#library-empty");
 const chartEmpty = document.querySelector("#chart-empty");
 const chartCaption = document.querySelector("#chart-caption");
 const syncInfo = document.querySelector("#steam-sync-info");
+const navigation = document.querySelectorAll(".site-nav a");
 let games = [];
 let filter = "all";
+let syncTime = NaN;
 
 const compareNames = (first, second) => collator.compare(first.title, second.title);
 const byPlaytime = (first, second) => second.minutes - first.minutes || compareNames(first, second);
@@ -72,8 +74,16 @@ function createGameRow(game) {
   return row;
 }
 
+function wasPlayedRecently(game) {
+  const played = Date.parse(game.lastPlayed);
+  return played >= syncTime - 14 * 24 * 60 * 60 * 1000 && played <= syncTime;
+}
+
 function renderLibrary() {
-  const visible = games.filter((game) => filter === "all" || game.status === filter);
+  const visible = games.filter((game) => {
+    if (filter === "all") return true;
+    return filter === "recent" ? wasPlayedRecently(game) : game.status === filter;
+  });
   visible.sort(comparators[sortOrder.value]);
   library.replaceChildren(...visible.map(createGameRow));
   document.querySelector("#result-count").textContent = `${integer.format(visible.length)}件を表示`;
@@ -101,29 +111,34 @@ function renderChart(total) {
 for (const button of filters) {
   button.addEventListener("click", () => {
     filter = button.dataset.filter;
-    for (const option of filters) option.setAttribute("aria-pressed", String(option === button));
+    for (const option of filters) option.setAttribute("aria-pressed", String(option.dataset.filter === filter));
     renderLibrary();
   });
 }
 sortOrder.addEventListener("change", renderLibrary);
 
+function markCurrentLocation() {
+  const hash = window.location.hash || "#top";
+  for (const link of navigation) {
+    if (link.getAttribute("href") === hash) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+window.addEventListener("hashchange", markCurrentLocation);
+markCurrentLocation();
+
 function showDashboard(journal) {
   games = journal?.games ?? [];
   const fromSteam = journal?.source === "steam";
+  syncTime = Date.parse(journal?.syncedAt);
   const totalMinutes = games.reduce((total, game) => total + game.minutes, 0);
-  let activity = games.filter((game) => game.status === "playing").length;
-  if (fromSteam && journal.syncedAt) {
-    const syncTime = Date.parse(journal.syncedAt);
-    const cutoff = syncTime - 14 * 24 * 60 * 60 * 1000;
-    activity = games.filter((game) => {
-      const played = Date.parse(game.lastPlayed);
-      return played >= cutoff && played <= syncTime;
-    }).length;
-  }
+  const activity = fromSteam ? games.filter(wasPlayedRecently).length : games.filter((game) => game.status === "playing").length;
 
   document.querySelector("#sample-label").hidden = !fromSteam && !journal?.isSample;
   document.querySelector("#journal-source").textContent = fromSteam ? "Steam のプレイ記録" : "サンプルデータ";
   document.querySelector("#status-filters").hidden = fromSteam;
+  document.querySelector("#steam-filters").hidden = !fromSteam;
   document.querySelector("#activity-label").textContent = fromSteam ? "直近14日間にプレイ" : "プレイ中";
   library.dataset.source = fromSteam ? "steam" : "manual";
   setQuantity(document.querySelector("#total-time"), duration(totalMinutes));
