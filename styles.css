@@ -80,10 +80,11 @@ a { color: inherit; text-decoration: none; }
   font-size: .875rem;
   font-weight: 650;
 }
-.sample-label span { font-size: 1.1rem; line-height: 1; }
+.sample-label [aria-hidden="true"] { font-size: 1.1rem; line-height: 1; }
 .hero h1 { font-size: clamp(2.6rem, 5.1vw, 4.75rem); line-height: 1.16; letter-spacing: -.045em; font-weight: 900; }
 .hero h1 span { color: #d0b6ff; }
 .hero-description { margin-top: 1rem; color: #ded5ee; font-weight: 500; line-height: 1.7; }
+.sync-info { margin-top: .45rem; max-width: 30rem; color: #decaff; font-size: .875rem; line-height: 1.55; }
 .hero-link {
   display: inline-flex;
   justify-content: center;
@@ -142,6 +143,7 @@ a { color: inherit; text-decoration: none; }
 .filters button[aria-pressed="true"] { border-color: #594474; color: #e1ccff; background: #38284f; }
 
 .game-list, .chart { list-style: none; margin: 0; padding: 0; }
+.game-list[data-source="steam"] { margin-top: .6rem; }
 .game-row, .chart-row { --game-color: #c4a4ff; --game-tint: #37274f; }
 [data-color="pink"] { --game-color: #f5a8d5; --game-tint: #462943; }
 [data-color="mint"] { --game-color: #83e0bd; --game-tint: #233d3b; }
@@ -216,6 +218,7 @@ a { color: inherit; text-decoration: none; }
   .game-mark { grid-row: 1 / span 2; width: 2.1rem; height: 2.1rem; }
   .game-details { grid-row: 1 / span 2; }
   .game-time { grid-column: 3; font-size: .98rem; align-self: end; }
+  .game-list[data-source="steam"] .game-time { grid-row: 1 / span 2; align-self: center; }
   .game-status { grid-row: 2; align-self: start; font-size: .77rem; }
 }
 

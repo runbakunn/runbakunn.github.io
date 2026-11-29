@@ -1,11 +1,10 @@
 "use strict";
 
-const journal = window.gameLog;
-const games = journal?.games ?? [];
 const statusLabels = { playing: "プレイ中", completed: "クリア済み" };
 const integer = new Intl.NumberFormat("ja-JP");
 const percentage = new Intl.NumberFormat("ja-JP", { style: "percent", maximumFractionDigits: 1 });
-const dateFormat = new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium", timeZone: "UTC" });
+const dateFormat = new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium", timeZone: "Asia/Tokyo" });
+const syncDateFormat = new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tokyo" });
 const collator = new Intl.Collator("ja-JP", { numeric: true });
 const sortOrder = document.querySelector("#sort-order");
 const filters = Array.from(document.querySelectorAll("[data-filter]"));
@@ -16,6 +15,8 @@ const chartTemplate = document.querySelector("#chart-row");
 const libraryEmpty = document.querySelector("#library-empty");
 const chartEmpty = document.querySelector("#chart-empty");
 const chartCaption = document.querySelector("#chart-caption");
+const syncInfo = document.querySelector("#steam-sync-info");
+let games = [];
 let filter = "all";
 
 const compareNames = (first, second) => collator.compare(first.title, second.title);
@@ -58,7 +59,7 @@ function createGameRow(game) {
   const details = row.querySelector(".game-details p");
   const metadata = [game.platform].filter(Boolean);
   if (game.lastPlayed) {
-    const date = new Date(`${game.lastPlayed}T00:00:00Z`);
+    const date = new Date(game.lastPlayed);
     if (!Number.isNaN(date.getTime())) metadata.push(dateFormat.format(date));
   }
   details.textContent = metadata.join(" · ");
@@ -106,11 +107,61 @@ for (const button of filters) {
 }
 sortOrder.addEventListener("change", renderLibrary);
 
-const totalMinutes = games.reduce((total, game) => total + game.minutes, 0);
-const playingCount = games.filter((game) => game.status === "playing").length;
-document.querySelector("#sample-label").hidden = !journal?.isSample;
-setQuantity(document.querySelector("#total-time"), duration(totalMinutes));
-setQuantity(document.querySelector("#total-games"), [{ value: games.length, unit: "本" }]);
-setQuantity(document.querySelector("#total-playing"), [{ value: playingCount, unit: "本" }]);
-renderLibrary();
-renderChart(totalMinutes);
+function showDashboard(journal) {
+  games = journal?.games ?? [];
+  const fromSteam = journal?.source === "steam";
+  const totalMinutes = games.reduce((total, game) => total + game.minutes, 0);
+  let activity = games.filter((game) => game.status === "playing").length;
+  if (fromSteam && journal.syncedAt) {
+    const syncTime = Date.parse(journal.syncedAt);
+    const cutoff = syncTime - 14 * 24 * 60 * 60 * 1000;
+    activity = games.filter((game) => {
+      const played = Date.parse(game.lastPlayed);
+      return played >= cutoff && played <= syncTime;
+    }).length;
+  }
+
+  document.querySelector("#sample-label").hidden = !fromSteam && !journal?.isSample;
+  document.querySelector("#journal-source").textContent = fromSteam ? "Steam のプレイ記録" : "サンプルデータ";
+  document.querySelector("#status-filters").hidden = fromSteam;
+  document.querySelector("#activity-label").textContent = fromSteam ? "直近14日間にプレイ" : "プレイ中";
+  library.dataset.source = fromSteam ? "steam" : "manual";
+  setQuantity(document.querySelector("#total-time"), duration(totalMinutes));
+  setQuantity(document.querySelector("#total-games"), [{ value: games.length, unit: "本" }]);
+  setQuantity(document.querySelector("#total-playing"), [{ value: activity, unit: "本" }]);
+  renderLibrary();
+  renderChart(totalMinutes);
+}
+
+async function loadDashboard() {
+  if (window.location.protocol === "file:") {
+    showDashboard(window.gameLog);
+    return;
+  }
+
+  try {
+    const response = await fetch("./steam-games.json", { cache: "no-cache", signal: AbortSignal.timeout(6000) });
+    if (!response.ok) throw new Error("Steam snapshot unavailable");
+    const journal = await response.json();
+    if (journal.source !== "steam" || !Array.isArray(journal.games)) throw new Error("Invalid Steam snapshot");
+
+    if (journal.syncedAt === null) {
+      showDashboard(window.gameLog);
+      syncInfo.textContent = "Steam の初回同期を待っています。";
+    } else {
+      const syncedAt = new Date(journal.syncedAt);
+      if (Number.isNaN(syncedAt.getTime())) throw new Error("Invalid Steam sync date");
+      showDashboard(journal);
+      const time = document.createElement("time");
+      time.dateTime = journal.syncedAt;
+      time.textContent = `${syncDateFormat.format(syncedAt)}（日本時間）`;
+      syncInfo.replaceChildren("最終同期 ", time);
+    }
+  } catch {
+    showDashboard({ source: "steam", games: [] });
+    syncInfo.textContent = "Steam の記録を読み込めませんでした。";
+  }
+  syncInfo.hidden = false;
+}
+
+loadDashboard();

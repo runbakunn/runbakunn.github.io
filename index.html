@@ -31,9 +31,10 @@
     <section class="hero" aria-labelledby="hero-title">
       <img class="hero-image" src="./night-valley.jpg" width="1983" height="793" alt="" fetchpriority="high">
       <div class="hero-content">
-        <p class="sample-label" id="sample-label" hidden><span aria-hidden="true">◇</span> サンプルデータ</p>
+        <p class="sample-label" id="sample-label" hidden><span aria-hidden="true">◇</span> <span id="journal-source">サンプルデータ</span></p>
         <h1 id="hero-title">ゲームの<br><span>プレイログ</span></h1>
         <p class="hero-description">遊んだゲームと、積み重ねたプレイ時間の記録。</p>
+        <p class="sync-info" id="steam-sync-info" role="status" hidden></p>
         <a class="hero-link" href="#library">ゲーム記録を見る</a>
       </div>
     </section>
@@ -49,7 +50,7 @@
           <dd id="total-games">—</dd>
         </div>
         <div class="stat stat-playing">
-          <dt><span class="stat-icon icon-play" aria-hidden="true"></span>プレイ中</dt>
+          <dt><span class="stat-icon icon-play" aria-hidden="true"></span><span id="activity-label">プレイ中</span></dt>
           <dd id="total-playing">—</dd>
         </div>
       </dl>
@@ -68,7 +69,7 @@
             </select>
           </label>
         </div>
-        <div class="filters" role="group" aria-label="進行状況の絞り込み">
+        <div class="filters" id="status-filters" role="group" aria-label="進行状況の絞り込み" hidden>
           <button type="button" data-filter="all" aria-pressed="true">すべて</button>
           <button type="button" data-filter="playing" aria-pressed="false">プレイ中</button>
           <button type="button" data-filter="completed" aria-pressed="false">クリア済み</button>
