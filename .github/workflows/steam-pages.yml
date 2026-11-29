@@ -1,0 +1,68 @@
+name: Steam プレイ時間を同期
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 06:23 JST（前日の 21:23 UTC）
+    - cron: '23 21 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.sync.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Prepare site files
+        run: |
+          mkdir -p _site
+          cp index.html styles.css app.js games.js favicon.png night-valley.jpg _site/
+      - name: Fetch Steam playtime
+        id: sync
+        env:
+          STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
+        run: |
+          if [[ -z "$STEAM_WEB_API_KEY" ]]; then
+            echo '::notice::Add the STEAM_WEB_API_KEY repository secret to enable Steam sync.'
+            exit 0
+          fi
+          node steam-sync.mjs _site/steam-games.json
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+      - name: Upload GitHub Pages artifact
+        if: steps.sync.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    if: needs.build.outputs.ready == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
