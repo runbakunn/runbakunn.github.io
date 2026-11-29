@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f0d18">
+  <meta name="description" content="runbakunn の趣味ページ。遊んだゲームとプレイ時間を記録しています。">
+  <title>ゲームのプレイログ | runbakunn</title>
+  <link rel="icon" href="./favicon.png" type="image/png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./games.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">本文へ移動</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="wordmark" href="#top">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span>runbakunn<span class="wordmark-period" aria-hidden="true">.</span></span>
+      </a>
+      <nav class="site-nav" aria-label="ページ内の移動">
+        <a href="#library">ゲーム記録</a>
+        <a href="#breakdown">プレイ時間の内訳</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <img class="hero-image" src="./night-valley.jpg" width="1983" height="793" alt="" fetchpriority="high">
+      <div class="hero-content">
+        <p class="sample-label" id="sample-label" hidden><span aria-hidden="true">◇</span> サンプルデータ</p>
+        <h1 id="hero-title">ゲームの<br><span>プレイログ</span></h1>
+        <p class="hero-description">遊んだゲームと、積み重ねたプレイ時間の記録。</p>
+        <a class="hero-link" href="#library">ゲーム記録を見る</a>
+      </div>
+    </section>
+
+    <section class="summary" aria-label="ゲーム記録の集計">
+      <dl class="summary-grid">
+        <div class="stat stat-time">
+          <dt><span class="stat-icon icon-clock" aria-hidden="true"></span>総プレイ時間</dt>
+          <dd id="total-time">—</dd>
+        </div>
+        <div class="stat stat-games">
+          <dt><span class="stat-icon icon-library" aria-hidden="true"></span>記録したゲーム</dt>
+          <dd id="total-games">—</dd>
+        </div>
+        <div class="stat stat-playing">
+          <dt><span class="stat-icon icon-play" aria-hidden="true"></span>プレイ中</dt>
+          <dd id="total-playing">—</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="dashboard">
+      <section class="panel library" id="library" aria-labelledby="library-title">
+        <div class="panel-heading">
+          <div><h2 id="library-title">ゲーム記録</h2><p id="result-count" role="status"></p></div>
+          <label class="sort-field">
+            <span class="visually-hidden">ゲームの並び順</span>
+            <select id="sort-order">
+              <option value="time">プレイ時間順</option>
+              <option value="recent">最近遊んだ順</option>
+              <option value="name">タイトル順</option>
+            </select>
+          </label>
+        </div>
+        <div class="filters" role="group" aria-label="進行状況の絞り込み">
+          <button type="button" data-filter="all" aria-pressed="true">すべて</button>
+          <button type="button" data-filter="playing" aria-pressed="false">プレイ中</button>
+          <button type="button" data-filter="completed" aria-pressed="false">クリア済み</button>
+        </div>
+        <ul class="game-list" id="games" aria-label="ゲーム一覧"></ul>
+        <p class="empty-message" id="library-empty" hidden></p>
+        <noscript><p class="empty-message">ゲーム記録を表示するには JavaScript を有効にしてください。</p></noscript>
+      </section>
+
+      <section class="panel breakdown" id="breakdown" aria-labelledby="breakdown-title">
+        <div class="panel-heading">
+          <div><h2 id="breakdown-title">プレイ時間の内訳</h2><p>累計プレイ時間が長いゲーム 上位3件</p></div>
+          <span class="chart-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <ol class="chart" id="chart" aria-label="プレイ時間の上位3件"></ol>
+        <p class="empty-message" id="chart-empty" hidden>プレイ時間を記録すると、ここに上位のゲームが表示されます。</p>
+        <p class="chart-caption" id="chart-caption" hidden>バーは総プレイ時間に占める割合</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell site-footer">
+    <p><span class="footer-dot" aria-hidden="true"></span>runbakunn の趣味ページ</p>
+    <a href="https://github.com/runbakunn/runbakunn.github.io">GitHub</a>
+  </footer>
+
+  <template id="game-row">
+    <li class="game-row">
+      <span class="game-mark" aria-hidden="true"></span>
+      <div class="game-details"><h3></h3><p></p></div>
+      <span class="game-status"></span>
+      <span class="game-time"></span>
+    </li>
+  </template>
+  <template id="chart-row">
+    <li class="chart-row">
+      <div class="chart-game"><span class="chart-dot" aria-hidden="true"></span><span class="chart-name"></span><span class="chart-time"></span></div>
+      <div class="bar-track" aria-hidden="true"><span class="bar-fill"></span></div>
+      <p class="chart-share"></p>
+    </li>
+  </template>
+</body>
+</html>
